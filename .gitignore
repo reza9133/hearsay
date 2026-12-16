@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.live/
+.env
+*.pyc
+artifacts/
+reports/
