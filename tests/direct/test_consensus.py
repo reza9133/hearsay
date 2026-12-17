@@ -4,7 +4,7 @@ sometimes forged, sometimes after changing what the validator itself would see."
 import pytest
 
 from conftest import (
-    BOND, CHAIN, CLAIM, PRESS, PRESS_URL, STUDY, STUDY_SENTENCE, STUDY_URL,
+    CLAIM, PRESS, PRESS_URL, STUDY, STUDY_SENTENCE, STUDY_URL,
 )
 
 QUOTE = "The compound has not been tested in humans."

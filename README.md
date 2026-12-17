@@ -140,6 +140,10 @@ Not covered live: the unreadable-page rule and hearing expiry (both take hours),
   refused at admission, and such text appearing later can never turn a ruling in the author's
   favour. The pattern list is only a tripwire; the real defence is the two points above plus
   independent validators.
+* **Thin pages** (under 200 characters of text) are also fetched through the rendering browser.
+  Links from both views count. A rendering that is only a browser's plain-text viewer (HTML served
+  as `text/plain`, as `raw.githubusercontent.com` does) is ignored, because it shows the page's
+  source, not the page.
 * **Links** are compared as pages (scheme, `www`, fragment, trailing slash, parameter order and
   tracking parameters ignored). Links inside comments, scripts and attribute values do not count.
 

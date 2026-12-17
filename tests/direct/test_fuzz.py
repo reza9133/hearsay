@@ -5,7 +5,7 @@ import random
 import pytest
 
 from conftest import (
-    BOND, CHAIN, CLAIM, NEWS, NEWS_URL, PRESS, PRESS_URL, REWARD, STAKE, STUDY, STUDY_SENTENCE,
+    BOND, CHAIN, NEWS, NEWS_URL, PRESS, PRESS_URL, REWARD, STAKE, STUDY, STUDY_SENTENCE,
     STUDY_URL,
 )
 
@@ -31,7 +31,6 @@ def test_random_history_keeps_the_books(app, seed):
     rng = random.Random(seed)
     app.fund(app.fourth)
     people = [app.author, app.skeptic, app.other, app.fourth]
-    index = {bytes(p): i for i, p in enumerate(people)}
     credit = [10 * BOND] * 4
     claims, hearings = [], []  # (author index, state), (claim id, skeptic index, open)
     outcomes = set()

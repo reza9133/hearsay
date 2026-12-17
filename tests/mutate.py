@@ -87,6 +87,8 @@ MUTANTS = [
     ("docket stays busy", ".open_ref = gl.u32(0)", ".open_ref = gl.u32(hearing_id + 1)"),
     ("moot skipped", 'if c.state == BROKEN:\n            return self._settle(hearing_id, MOOT, "", "Another charge broke the claim first.", now)\n        _require(now < int(h.expires)',
      '_require(now < int(h.expires)'),
+    ("render drops links", "page = (text, page[1] | rendered[1])", "page = (text, rendered[1])"),
+    ("plain-text viewer trusted", "if _TEXT_VIEWER.search(shown[:_VIEWER_SCAN]) is None:", "if True:"),
     ("comments read", 'if raw.startswith("<!--", j):', "if False:"),
     ("scripts read", "name in _SKIP_BLOCKS", "name in ()"),
     ("quoted bracket ends tag", 'if raw[k] != "=":', "if True:"),

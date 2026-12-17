@@ -3,9 +3,8 @@
 import pytest
 
 from conftest import (
-    BOND, CLAIM, NEWS, NEWS_URL, NOTICE, PRESS, PRESS_URL, REWARD, STAKE, STUDY, STUDY_SENTENCE,
-    STUDY_URL, T0, hx,
-)
+    BOND, CLAIM, NOTICE, PRESS, PRESS_URL, REWARD, STAKE, STUDY, STUDY_SENTENCE,
+    STUDY_URL, T0, )
 
 QUOTE = "The compound has not been tested in humans."
 AI_CHARGES = ["ABSENT", "CONTRADICTS", "MAGNITUDE", "CERTAINTY", "SCOPE"]

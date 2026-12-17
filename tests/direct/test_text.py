@@ -232,3 +232,68 @@ def test_an_error_status_is_never_rendered_into_a_page(app):
     app.web.rendered[url] = "<p>" + "A very long friendly error page that looks like content. " * 10 + "</p>"
     cid = app.publish(sources=[url])
     assert app.by(app.author).admit(cid) == "DRAFT"
+
+
+# ---- thin pages and the rendered fallback ------------------------------------------------------
+
+import html as _html  # noqa: E402
+
+from conftest import ROOT  # noqa: E402
+
+PAGES = "https://pages.example.com/fixtures"
+THIN = (
+    '<html><head><title>Short story</title></head><body><h1>Short story</h1>'
+    '<p>New compound QZ-7 cures insomnia.</p><a href="press.html">release</a></body></html>'
+)
+
+
+def as_plain_text_viewer(source: str) -> str:
+    """What a headless browser shows for a text/plain response: the source, escaped, in <pre>."""
+    return (
+        '<html><head><meta name="color-scheme" content="light dark"></head><body>'
+        '<pre style="word-wrap: break-word; white-space: pre-wrap;">' + _html.escape(source) + "</pre></body></html>"
+    )
+
+
+def test_a_static_page_served_as_plain_text_keeps_its_links_and_its_own_text(app):
+    """Regression: raw.githubusercontent.com serves HTML as text/plain; the browser then shows the
+    escaped source, which is longer than the page's text and carries none of its links."""
+    news, press = f"{PAGES}/news.html", f"{PAGES}/press.html"
+    app.web.set(news, THIN)
+    app.web.set(press, "<p>Our laboratory reports that compound QZ-7 helped mice fall asleep faster in a trial.</p>")
+    app.web.rendered[news] = as_plain_text_viewer(THIN)
+    cid = app.publish(sources=[news, press])
+    assert app.by(app.author).admit(cid) == "LIVE", app.claim(cid)["note"]
+    sealed = __import__("json").loads(app.c.passages_of(cid))[0]["text"]
+    assert "cures insomnia" in sealed
+    assert "href" not in sealed and "(html" not in sealed and "(a " not in sealed  # no markup in the sealed text
+
+
+def test_links_from_the_plain_page_survive_a_richer_rendering(app):
+    news, press = f"{PAGES}/news.html", f"{PAGES}/press.html"
+    app.web.set(news, THIN)
+    app.web.set(press, "<p>Our laboratory reports that compound QZ-7 helped mice fall asleep faster in a trial.</p>")
+    app.web.rendered[news] = "<h1>Short story</h1><p>" + "New compound QZ-7 cures insomnia, researchers say. " * 8 + "</p>"
+    cid = app.publish(sources=[news, press])
+    assert app.by(app.author).admit(cid) == "LIVE", app.claim(cid)["note"]
+    assert "researchers say" in __import__("json").loads(app.c.passages_of(cid))[0]["text"]  # richer text used
+
+
+def test_links_that_only_the_rendered_page_has_are_found_too(app):
+    shell, nxt = f"{PAGES}/shell.html", f"{PAGES}/next.html"
+    app.web.set(shell, "<div id=root></div><script src=app.js></script><p>Loading the story, please wait a moment.</p>")
+    app.web.set(nxt, "<p>Our laboratory reports that compound QZ-7 helped mice fall asleep faster in a trial.</p>")
+    app.web.rendered[shell] = f'<p>{"New compound QZ-7 cures insomnia. " * 8}</p><a href="{nxt}">source</a>'
+    cid = app.publish(sources=[shell, nxt])
+    assert app.by(app.author).admit(cid) == "LIVE", app.claim(cid)["note"]
+
+
+def test_every_fixture_is_long_enough_not_to_need_rendering(m):
+    pages = ROOT / "fixtures" / "pages"
+    seen = {}
+    for name in ("news", "press", "study", "detour"):
+        seen[name] = m._parse_page((pages / f"{name}.html").read_text(encoding="utf-8"), f"{PAGES}/{name}.html")
+        assert len(seen[name][0]) > 220, (name, len(seen[name][0]))  # THIN_TEXT is 200
+    assert m._page_key(f"{PAGES}/press.html") in seen["news"][1]
+    assert m._page_key(f"{PAGES}/study.html") in seen["press"][1]
+    assert m._page_key(f"{PAGES}/study.html") not in seen["detour"][1]

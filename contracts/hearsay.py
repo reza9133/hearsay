@@ -114,6 +114,8 @@ _BLOCK_TAGS = frozenset(
     "address article aside blockquote br caption dd div dl dt fieldset figcaption figure footer "
     "h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table td th title tr ul".split()
 )
+_TEXT_VIEWER = re.compile(r"<body[^>]*>\s*<pre\b", re.IGNORECASE)
+_VIEWER_SCAN = 5_000  # how much of a rendering is searched for the plain-text viewer
 _BARE_URL = re.compile(r"""https?://[^\s<>"'`\\]+""", re.IGNORECASE)
 
 # invisible characters are removed outright so they cannot split or disguise words
@@ -456,11 +458,18 @@ def _load(url: str):
         page = _parse_page(bytes(res.body or b"")[: MAX_RAW * 4].decode("utf-8", errors="replace"), url)
     except Exception:
         return None
-    if len(page[0]) < THIN_TEXT:  # a script-driven shell: look at the rendered page
+    if len(page[0]) < THIN_TEXT:  # a script-driven shell: look at the rendered page too
         try:
-            rendered = _parse_page(str(gl.nondet.web.render(url, mode="html")), url)
-            if len(rendered[0]) > len(page[0]):
-                page = rendered
+            shown = str(gl.nondet.web.render(url, mode="html"))
+            # A browser shows a plain-text response (HTML served as text/plain, for example) as
+            # its escaped source inside <pre>. That is the page's code, not the page: it would
+            # bury the real text and carry none of the real links.
+            if _TEXT_VIEWER.search(shown[:_VIEWER_SCAN]) is None:
+                rendered = _parse_page(shown, url)
+                # Links from both views count: the plain fetch must not lose a link because the
+                # rendering is richer, and a script-built link counts once it is rendered.
+                text = rendered[0] if len(rendered[0]) > len(page[0]) else page[0]
+                page = (text, page[1] | rendered[1])
         except Exception:
             pass
     return page if len(page[0]) >= MIN_TEXT else None
